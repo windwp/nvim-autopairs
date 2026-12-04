@@ -50,12 +50,17 @@ M.is_in_quotes = function(line, pos, quote_type)
     local cIndex = 0
     local result = false
     local last_char = quote_type or ''
+    local escaped = false
 
     while cIndex < string.len(line) and cIndex < pos do
         cIndex = cIndex + 1
         local char = line:sub(cIndex, cIndex)
         local prev_char = line:sub(cIndex - 1, cIndex - 1)
-        if result == true and char == last_char and prev_char ~= '\\' then
+        if escaped then
+            escaped = false
+        elseif result == true and char == '\\' then
+            escaped = true
+        elseif result == true and char == last_char then
             result = false
             last_char = quote_type or ''
         elseif

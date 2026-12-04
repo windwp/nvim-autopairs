@@ -657,7 +657,7 @@ M.autopairs_afterquote = function(line, key_char)
                     char_end = line:sub(i + 1, i + #next_char)
                     index = i
                 end
-                is_prev_slash = char == '\\'
+                is_prev_slash = not is_prev_slash and char == '\\'
             end
             if count == 2 and index >= (#line - 2) then
                 local rules = M.get_buf_rules(api.nvim_get_current_buf())
