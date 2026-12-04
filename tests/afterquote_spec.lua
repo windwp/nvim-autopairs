@@ -8,6 +8,24 @@ npairs.setup({
 
 local data = {
     {
+        name = 'still wraps a following string after an embedded quote',
+        filepath = './tests/endwise/init.lua',
+        filetype = 'lua',
+        linenr = 5,
+        key = '(',
+        before = [[local x = "'" .. |'value']],
+        after = [[local x = "'" .. (|'value')]],
+    },
+    {
+        name = 'pairs inside a string after a different string contains the same quote',
+        filepath = './tests/endwise/init.lua',
+        filetype = 'lua',
+        linenr = 5,
+        key = '[',
+        before = [[["'"] = { pattern = '|'},]],
+        after = [=[["'"] = { pattern = '[|]'},]=],
+    },
+    {
         name = 'add  bracket after quote ',
         filepath = './tests/endwise/init.lua',
         filetype = 'lua',
