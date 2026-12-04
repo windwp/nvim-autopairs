@@ -44,24 +44,21 @@ end
 ---check cursor is inside a quote
 ---@param line string
 ---@param pos number position in line
----@param quote_type nil|string specify a quote
+---@param quote_type nil|string require the enclosing quote to match this delimiter
 ---@return boolean
 M.is_in_quotes = function(line, pos, quote_type)
     local cIndex = 0
-    local result = false
-    local last_char = quote_type or ''
+    local enclosing_quote
 
     while cIndex < string.len(line) and cIndex < pos do
         cIndex = cIndex + 1
         local char = line:sub(cIndex, cIndex)
         local prev_char = line:sub(cIndex - 1, cIndex - 1)
-        if result == true and char == last_char and prev_char ~= '\\' then
-            result = false
-            last_char = quote_type or ''
+        if enclosing_quote and char == enclosing_quote and prev_char ~= '\\' then
+            enclosing_quote = nil
         elseif
-            result == false
+            not enclosing_quote
             and M.is_quote(char)
-            and (not quote_type or char == quote_type)
             --a single quote with a word before is not count unless it is a
             -- prefixed string in python (e.g. f'string {with_brackets}')
             and not (
@@ -70,11 +67,11 @@ M.is_in_quotes = function(line, pos, quote_type)
                 and (vim.bo.filetype ~= 'python' or prev_char:match('[^frbuFRBU]'))
             )
         then
-            last_char = quote_type or char
-            result = true
+            enclosing_quote = char
         end
     end
-    return result
+    return enclosing_quote ~= nil
+        and (not quote_type or enclosing_quote == quote_type)
 end
 
 M.is_attached = function(bufnr)
