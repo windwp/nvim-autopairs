@@ -158,13 +158,20 @@ M.force_attach = function(bufnr)
     M.on_attach(bufnr)
 end
 
-local del_keymaps = function()
+local del_keymaps = function(bufnr)
+    bufnr = bufnr or 0
     local status, autopairs_keymaps =
-        pcall(api.nvim_buf_get_var, 0, 'autopairs_keymaps')
+        pcall(api.nvim_buf_get_var, bufnr, 'autopairs_keymaps')
     if status and autopairs_keymaps and #autopairs_keymaps > 0 then
         for _, key in pairs(autopairs_keymaps) do
-            pcall(api.nvim_buf_del_keymap, 0, 'i', key)
+            local map = api.nvim_buf_call(bufnr, function()
+                return vim.fn.maparg(key, 'i', false, true)
+            end)
+            if map.buffer == 1 and map.desc == 'autopairs map key' then
+                pcall(api.nvim_buf_del_keymap, bufnr, 'i', key)
+            end
         end
+        pcall(api.nvim_buf_set_var, bufnr, 'autopairs_keymaps', {})
     end
 end
 
@@ -190,6 +197,7 @@ local function is_disable(is_new_buf)
             )
         then
             del_keymaps()
+            utils.set_attach(0, 0)
             M.set_buf_rule({}, 0)
             return true
         end
@@ -274,7 +282,7 @@ M.on_attach = function(bufnr)
     if utils.is_attached(bufnr) then
         return
     end
-    del_keymaps()
+    del_keymaps(bufnr)
     local enable_insert_auto = false
     local autopairs_keymaps = {}
     local expr_map = function(key)
