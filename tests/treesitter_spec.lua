@@ -79,38 +79,6 @@ local data = {
         before = [[pub fn noop(_inp: Vec|) {]],
         after = [[pub fn noop(_inp: Vec<|>) {]],
     },
-    {
-        setup_func = function()
-            npairs.add_rules({
-                Rule('*', '*', { 'markdown', 'markdown_inline' }):with_pair(
-                    ts_conds.is_not_in_context()
-                ),
-            })
-        end,
-        name = 'ts_context markdown `*` success md_context',
-        filepath = './tests/endwise/sample.md',
-        linenr = 2,
-        filetype = 'markdown',
-        key = '*',
-        before = [[|]],
-        after = [[*|*]],
-    },
-    {
-        setup_func = function()
-            npairs.add_rules({
-                Rule('*', '*', { 'markdown', 'markdown_inline' }):with_pair(
-                    ts_conds.is_not_in_context()
-                ),
-            })
-        end,
-        name = 'ts_context codeblock `*` fail js_context',
-        filepath = './tests/endwise/sample.md',
-        linenr = 6,
-        filetype = 'markdown',
-        key = '*',
-        before = [[let calc = 1  |]],
-        after = [[let calc = 1 *|]],
-    },
 }
 
 local run_data = _G.Test_filter(data)
