@@ -35,5 +35,5 @@ jobs:
           git clone --depth 1 --branch master https://github.com/nvim-treesitter/nvim-treesitter ~/.local/share/nvim/site/pack/vendor/start/nvim-treesitter
       - name: Run tests
         run: |
-          nvim --headless -u tests/minimal.vim -c "TSInstallSync lua javascript rust markdown markdown_inline" -c "q"
+          nvim --headless -u tests/minimal.vim -c "TSInstall lua javascript rust markdown markdown_inline" -c "q"
           make test
