@@ -385,7 +385,7 @@ local autopairs_delete = function(bufnr, key)
     local _, col = utils.get_cursor()
     local rules = M.get_buf_rules(bufnr)
     for _, rule in pairs(rules) do
-        if rule.start_pair then
+        if rule.start_pair and rule.del_cond ~= false then
             local prev_char, next_char = utils.text_cusor_line(
                 line,
                 col,
