@@ -41,6 +41,21 @@ M.compare = function(value, text, is_regex)
     return false
 end
 
+---a single quote right after a word char opens a string only for a prefix:
+---python f'..' / b'..' or rust byte literal b'?' (not ab' or _b')
+---@param line string
+---@param cIndex number 1-based index of the single quote
+---@return boolean
+local function is_prefixed_single_quote(line, cIndex)
+    local prev_char = line:sub(cIndex - 1, cIndex - 1)
+    if vim.bo.filetype == 'python' then
+        return prev_char:match('[frbuFRBU]') ~= nil
+    end
+    return vim.bo.filetype == 'rust'
+        and prev_char == 'b'
+        and not line:sub(cIndex - 2, cIndex - 2):match('[%w_]')
+end
+
 ---check cursor is inside a quote
 ---@param line string
 ---@param pos number position in line
@@ -59,12 +74,12 @@ M.is_in_quotes = function(line, pos, quote_type)
         elseif
             not enclosing_quote
             and M.is_quote(char)
-            --a single quote with a word before is not count unless it is a
-            -- prefixed string in python (e.g. f'string {with_brackets}')
+            --a single quote with a word before is not counted unless it opens a
+            -- prefixed string (python f'..', rust byte literal b'?')
             and not (
                 char == "'"
                 and prev_char:match('%w')
-                and (vim.bo.filetype ~= 'python' or prev_char:match('[^frbuFRBU]'))
+                and not is_prefixed_single_quote(line, cIndex)
             )
         then
             enclosing_quote = char
