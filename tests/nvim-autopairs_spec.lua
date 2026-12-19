@@ -791,6 +791,55 @@ local data = {
         after    = [[(''|) ]]
     },
     {
+        name     = "rust: don't add closing single quote for byte literal",
+        filetype = "rust",
+        key      = [[']],
+        before   = [[let c = b'?|;]],
+        after    = [[let c = b'?'|;]]
+    },
+    {
+        name     = "rust: don't add closing single quote for byte literal of quote",
+        filetype = "rust",
+        key      = [[']],
+        before   = [[let c = b'"|;]],
+        after    = [[let c = b'"'|;]]
+    },
+    {
+        name     = "rust: don't add closing single quote for escaped byte literal",
+        filetype = "rust",
+        key      = [[']],
+        before   = [[let c = b'\\|;]],
+        after    = [[let c = b'\\'|;]]
+    },
+    {
+        name     = "rust: don't add double quote inside byte literal",
+        filetype = "rust",
+        key      = [["]],
+        before   = [[let c = b'|;]],
+        after    = [[let c = b'"|;]]
+    },
+    {
+        name     = "rust: don't add single quote after identifier ending in b",
+        filetype = "rust",
+        key      = [[']],
+        before   = [[let c = ab|;]],
+        after    = [[let c = ab'|;]]
+    },
+    {
+        name     = "rust: don't add single quote after identifier ending in _b",
+        filetype = "rust",
+        key      = [[']],
+        before   = [[let c = _b|;]],
+        after    = [[let c = _b'|;]]
+    },
+    {
+        name     = "rust: don't add single quote after lifetime ampersand",
+        filetype = "rust",
+        key      = [[']],
+        before   = [[fn f(x: &|str) {}]],
+        after    = [[fn f(x: &'|str) {}]]
+    },
+    {
         setup_func = function()
             npairs.add_rules({
                 Rule('123456', '789'):with_pair(cond.before_regex('^12345$', 5)),
