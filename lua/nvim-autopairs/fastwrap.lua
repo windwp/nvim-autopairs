@@ -46,18 +46,19 @@ M.show = function(line)
     line = line or utils.text_get_current_line(0)
     log.debug(line)
     local row, col = utils.get_cursor()
-    local prev_char = utils.text_cusor_line(line, col, 1, 1, false)
-    local end_pair = ''
-    if utils.is_in_table(config.chars, prev_char) then
-        local rules = npairs.get_buf_rules()
-        for _, rule in pairs(rules) do
-            if rule.start_pair == prev_char then
-                end_pair = rule.end_pair
-            end
+    local before = line:sub(1, col)
+    local start_pair, end_pair
+    -- Buffer rules are sorted by decreasing opening pair length.
+    for _, rule in ipairs(npairs.get_buf_rules()) do
+        if
+            vim.endswith(before, rule.start_pair)
+            and utils.is_in_table(config.chars, rule.start_pair)
+        then
+            start_pair, end_pair = rule.start_pair, rule.end_pair
+            break
         end
-        if end_pair == '' then
-            return
-        end
+    end
+    if end_pair and end_pair ~= '' then
         local list_pos = {} --holds target locations
         local index = 1
         local str_length = #line
@@ -78,7 +79,7 @@ M.show = function(line)
                         utils.is_quote(char)
                         or (
                             utils.is_close_bracket(char)
-                            and utils.is_in_quotes(line, col, prev_char)
+                            and utils.is_in_quotes(line, col, start_pair)
                         )
                     )
                 then
@@ -111,7 +112,8 @@ M.show = function(line)
         vim.defer_fn(function()
             -- get the first char
             local char = #list_pos == 1 and config.end_key or M.getchar_handler()
-            local is_end_key = char == config.end_key or char == string.upper(config.end_key)
+            local is_end_key = char == config.end_key
+                or char == string.upper(config.end_key)
             vim.api.nvim_buf_clear_namespace(0, M.ns_fast_wrap, row, row + 1)
 
             for _, pos in pairs(list_pos) do
@@ -174,11 +176,9 @@ M.move_bracket = function(line, target_pos, end_pair, change_pos)
     log.debug(target_pos)
     line = line or utils.text_get_current_line(0)
     local row, col = utils.get_cursor()
-    local _, next_char = utils.text_cusor_line(line, col, 1, 1, false)
-    -- remove an autopairs if that exist
-    if next_char == end_pair then
-        line = line:sub(1, col) .. line:sub(col + 2, #line)
-        target_pos = target_pos - 1
+    if line:sub(col + 1, col + #end_pair) == end_pair then
+        line = line:sub(1, col) .. line:sub(col + #end_pair + 1)
+        target_pos = target_pos - #end_pair
     end
 
     line = line:sub(1, target_pos) .. end_pair .. line:sub(target_pos + 1, #line)
@@ -186,7 +186,7 @@ M.move_bracket = function(line, target_pos, end_pair, change_pos)
     if change_pos then
         vim.api.nvim_win_set_cursor(
             0,
-            { row + 1, target_pos + (config.cursor_pos_before and 0 or 1) }
+            { row + 1, target_pos + (config.cursor_pos_before and 0 or #end_pair) }
         )
     end
 end
@@ -202,7 +202,7 @@ M.highlight_wrap = function(tbl_pos, row, col, end_col, whitespace_line)
         end
         for _, pos in ipairs(tbl_pos) do
             virt_lines[#virt_lines + 1] =
-            { whitespace_line:sub(start + 1, pos.pos - 1), 'Normal' }
+                { whitespace_line:sub(start + 1, pos.pos - 1), 'Normal' }
             virt_lines[#virt_lines + 1] = { pos.key, config.highlight }
             start = pos.pos
         end
