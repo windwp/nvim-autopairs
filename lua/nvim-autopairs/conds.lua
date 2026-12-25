@@ -349,7 +349,11 @@ cond.tripple_char = function(char)
         local after_text = utils.text_sub_char(opts.text, opts.col - 1, 1)
         if
             (before_text == char .. char .. char and after_text == char)
-            or (before_text == char .. char and opts.next_char:match('^' .. char))
+            or (
+                -- text can be before the quotes: x = ""|"
+                before_text:sub(-2) == char .. char
+                and opts.next_char:match('^' .. char)
+            )
         then
             return false
         end

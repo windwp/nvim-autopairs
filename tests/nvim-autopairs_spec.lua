@@ -980,6 +980,30 @@ local data = {
                 enable_moveright = false
             })
         end,
+        name       = "triple char ` after text with enable_moveright=false",
+        filetype   = "markdown",
+        key        = [[`]],
+        before     = [[ab ``|` ]],
+        after      = [[ab ```|` ]]
+    },
+    {
+        setup_func = function()
+            npairs.setup({
+                enable_moveright = false
+            })
+        end,
+        name       = "triple char \" after text with enable_moveright=false",
+        filetype   = "python",
+        key        = [["]],
+        before     = [[x = ""|" ]],
+        after      = [[x = """|" ]]
+    },
+    {
+        setup_func = function()
+            npairs.setup({
+                enable_moveright = false
+            })
+        end,
         name       = "triple backtick with enable_move_right=false",
         filetype   = "markdown",
         key        = [[`]],
