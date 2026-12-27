@@ -258,6 +258,8 @@ npairs.add_rules({
 
 
 -- press x1234 => x12341234
+-- Backspace between the two parts removes both while the generated text
+-- still matches. The replacement function also runs when checking deletion.
 npairs.add_rules({
     Rule("x%d%d%d%d$", "number", "lua")
       :use_regex(true)

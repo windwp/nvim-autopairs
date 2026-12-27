@@ -9,6 +9,17 @@ _G.npairs = npairs
 
 --  make test-file FILE=tests/nvim-autopairs_spec.lua
 
+local function setup_dynamic_pair()
+    npairs.add_rules({
+        Rule('b%d%d%d%d%w$', '', 'vim')
+            :use_regex(true, '<tab>')
+            :replace_endpair(function(opts)
+                return opts.prev_char:sub(-6)
+            end)
+            :with_del(cond.done()),
+    })
+end
+
 -- use only = true to test 1 case
 -- stylua: ignore
 local data = {
@@ -221,6 +232,39 @@ local data = {
         key      = [[<bs>]],
         before   = [[aaa(|) ]],
         after    = [[aaa| ]]
+    },
+    {
+        setup_func = setup_dynamic_pair,
+        name       = "delete just the matched pattern and its generated pair",
+        filetype   = "vim",
+        key        = [[<bs>]],
+        before     = [[pre b1234s|b1234s tail]],
+        after      = [[pre | tail]]
+    },
+    {
+        setup_func = setup_dynamic_pair,
+        name       = "backspace normally if the generated pair has changed",
+        filetype   = "vim",
+        key        = [[<bs>]],
+        before     = [[pre b1234s|b1234x tail]],
+        after      = [[pre b1234|b1234x tail]]
+    },
+    {
+        setup_func = function()
+            npairs.add_rules({
+                Rule('é$', '', 'vim')
+                    :use_regex(true, '<tab>')
+                    :replace_endpair(function()
+                        return 'é'
+                    end)
+                    :with_del(cond.done()),
+            })
+        end,
+        name       = "keep text around pairs with combining accents",
+        filetype   = "vim",
+        key        = [[<bs>]],
+        before     = [[pre é|é tail]],
+        after      = [[pre | tail]]
     },
     {
         name     = "breakline on {",

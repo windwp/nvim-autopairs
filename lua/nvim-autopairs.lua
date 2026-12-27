@@ -376,6 +376,34 @@ M.on_attach = function(bufnr)
     api.nvim_buf_set_var(bufnr, 'nvim-autopairs', 1)
 end
 
+local function get_delete_lengths(rule, opts)
+    if rule.is_regex and rule.end_pair_func then
+        -- Regex rules see the whole line on each side of the cursor.
+        local first, last = opts.prev_char:find(rule.start_pair)
+        if
+            not first
+            or last ~= #opts.prev_char
+            or first > last
+            or not rule:can_del(opts)
+        then
+            return
+        end
+        local ending = rule:get_end_pair(opts)
+        if ending ~= '' and vim.startswith(opts.next_char, ending) then
+            -- Delete and Backspace count combining marks separately only with delcombine.
+            local skipcc = vim.o.delcombine and 0 or 1
+            return vim.fn.strchars(opts.prev_char:sub(first), skipcc),
+                vim.fn.strchars(ending, skipcc)
+        end
+    elseif
+        utils.compare(rule.start_pair, opts.prev_char, rule.is_regex)
+        and utils.compare(rule.end_pair, opts.next_char, rule.is_regex)
+        and rule:can_del(opts)
+    then
+        return api.nvim_strwidth(rule.start_pair), api.nvim_strwidth(rule.end_pair)
+    end
+end
+
 local autopairs_delete = function(bufnr, key)
     if is_disable() then
         return utils.esc(key)
@@ -393,26 +421,19 @@ local autopairs_delete = function(bufnr, key)
                 #rule.end_pair,
                 rule.is_regex
             )
-            if
-                utils.compare(rule.start_pair, prev_char, rule.is_regex)
-                and utils.compare(rule.end_pair, next_char, rule.is_regex)
-                and rule:can_del({
-                    ts_node = M.state.ts_node,
-                    rule = rule,
-                    bufnr = bufnr,
-                    prev_char = prev_char,
-                    next_char = next_char,
-                    line = line,
-                    col = col,
-                })
-            then
-                local input = ''
-                for _ = 1, api.nvim_strwidth(rule.start_pair), 1 do
-                    input = input .. utils.key.bs
-                end
-                for _ = 1, api.nvim_strwidth(rule.end_pair), 1 do
-                    input = input .. utils.key.del
-                end
+            local left, right = get_delete_lengths(rule, {
+                ts_node = M.state.ts_node,
+                rule = rule,
+                bufnr = bufnr,
+                prev_char = prev_char,
+                next_char = next_char,
+                line = line,
+                text = line,
+                col = col,
+            })
+            if left then
+                local input = utils.repeat_key(utils.key.bs, left)
+                    .. utils.repeat_key(utils.key.del, right)
                 return utils.esc('<c-g>U' .. input)
             end
         end
